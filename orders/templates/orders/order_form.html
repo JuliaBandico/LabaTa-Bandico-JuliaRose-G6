@@ -1,30 +1,89 @@
 {% extends "orders/base_orders.html" %}
+
 {% block content %}
-<h2>{{ title }}</h2>
-{% include "orders/_messages.html" %}
+  <div class="page-header">
+    <div>
+      <h2>{{ title }}</h2>
+      <p class="page-subtitle">Enter customer details, service items, and payment amount.</p>
+    </div>
+  </div>
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.non_field_errors }}
-  {% for field in form %}
-    <p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>
-  {% endfor %}
+  {% include "orders/_messages.html" %}
 
-  <h3>Items</h3>
-  {{ formset.management_form }}
-  {{ formset.non_form_errors }}
-  <table>
-    {% for f in formset %}
-    <tr>
-      <td>{{ f.id }}{{ f.service }}{{ f.service.errors }}</td>
-      <td>{{ f.quantity }}{{ f.quantity.errors }}</td>
-      <td>{% if f.instance.pk %}{{ f.DELETE }} remove{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <p><small>Need more lines? Save, then choose “Edit”. The total is computed on the server.</small></p>
+  <form method="post" novalidate>
+    {% csrf_token %}
 
-  <button type="submit">Save order</button>
-  <a href="{% url 'orders:list' %}">Cancel</a>
-</form>
+    {% if form.non_field_errors %}
+      <div class="alert-danger">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <div class="order-grid">
+      <div>
+        <div class="card">
+          <h3 class="card-title">Order Details</h3>
+
+          {% for field in form %}
+            <div class="field-row">
+              {{ field.label_tag }}
+              {{ field }}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Items</h3>
+          {{ formset.management_form }}
+
+          {% if formset.non_form_errors %}
+            <div class="alert-danger">
+              {{ formset.non_form_errors }}
+            </div>
+          {% endif %}
+
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Quantity</th>
+                <th>Remove</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for f in formset %}
+                <tr>
+                  <td>
+                    {{ f.id }}
+                    {{ f.service }}
+                    {{ f.service.errors }}
+                  </td>
+                  <td>
+                    {{ f.quantity }}
+                    {{ f.quantity.errors }}
+                  </td>
+                  <td>
+                    {% if f.instance.pk %}{{ f.DELETE }}{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <p class="helper-text">Need more lines? Save, then choose “Edit”. The total is computed on the server.</p>
+        </div>
+      </div>
+
+      <aside class="card">
+        <h3 class="card-title">Summary &amp; Checkout</h3>
+        <div class="info-banner">
+          Order totals, change due, and claim codes are automatically calculated when you save the order.
+        </div>
+
+        <button class="btn-submit" type="submit">Save order</button>
+        <a class="btn-cancel" href="{% url 'orders:list' %}">Cancel</a>
+      </aside>
+    </div>
+  </form>
 {% endblock %}

@@ -7,7 +7,7 @@ from django.db import models
 
 
 class Service(models.Model):
-    """Priced item sold at one shop: a wash load, detergent, Downy, etc."""
+    """Priced service sold at one shop."""
     shop = models.ForeignKey("accounts.Shop", null=True, on_delete=models.CASCADE, related_name="services")
     name = models.CharField(max_length=80)
     price = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
