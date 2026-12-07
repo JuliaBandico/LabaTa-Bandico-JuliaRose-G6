@@ -74,7 +74,9 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 # Database: PostgreSQL / Supabase in runtime; SQLite fallback for tests or when DATABASE_URL is unset
 _database_url = os.getenv('DATABASE_URL', '').strip()
-if 'test' in sys.argv and not os.getenv('TEST_DATABASE_URL'):
+if 'test' in sys.argv and os.getenv('TEST_DATABASE_URL'):
+    DATABASES = {'default': dj_database_url.parse(os.environ['TEST_DATABASE_URL'])}
+elif 'test' in sys.argv:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',

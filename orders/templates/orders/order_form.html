@@ -55,7 +55,7 @@
               {% for f in formset %}
                 <tr>
                   <td>
-                    {{ f.id }}
+                    {{ f.id }}{{ f.id.errors }}{{ f.non_field_errors }}
                     {{ f.service }}
                     {{ f.service.errors }}
                   </td>

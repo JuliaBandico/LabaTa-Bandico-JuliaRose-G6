@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -53,15 +53,21 @@ def order_detail(request, pk):
 
 def _save_order(request, form, formset, success_msg):
     """Persist order and its line items atomically, then recalculate server-side total."""
-    with transaction.atomic():
-        order = form.save(commit=False)
-        if order.pk is None:
-            order.created_by = request.user
-        order.save()
-        formset.instance = order
-        formset.save()
-        order.recalc_total()
-        order.save(update_fields=["total", "updated_at"])
+    try:
+        with transaction.atomic():
+            order = form.save(commit=False)
+            if order.pk is None:
+                order.created_by = request.user
+            order.save()
+            formset.instance = order
+            formset.save()
+            # Query the database, not a previously prefetched list of line items.
+            order.recalc_total()
+            order.save(update_fields=["total", "updated_at"])
+    except IntegrityError:
+        form.add_error(None, "Order could not be saved. Reload the page and try again.")
+        messages.error(request, "Order was not saved.")
+        return None
     messages.success(request, success_msg.format(order=order))
     return order
 
@@ -82,7 +88,8 @@ def order_create(request):
                 formset,
                 "Order #{order.pk} created. Change due: ₱{order.change:.2f}.",
             )
-            return redirect("orders:detail", pk=order.pk)
+            if order is not None:
+                return redirect("orders:detail", pk=order.pk)
         messages.error(request, "Could not create order. Please fix the errors below.")
     else:
         formset = ItemFormSet(instance=order_instance, form_kwargs={"shop": shop})
@@ -94,9 +101,10 @@ def order_create(request):
 
 
 @roles_required(STAFF)
+@transaction.atomic
 def order_update(request, pk):
     shop = shop_of(request.user)
-    order = get_object_or_404(_scope(request.user), pk=pk)
+    order = get_object_or_404(_scope(request.user).select_related(None).prefetch_related(None).select_for_update(), pk=pk)
     if not order.is_editable:
         messages.error(request, "Only orders still in “Received” can be edited.")
         return redirect("orders:detail", pk=pk)
@@ -107,8 +115,8 @@ def order_update(request, pk):
         formset_valid = formset.is_valid()
         form_valid = form.is_valid()
         if form_valid and formset_valid:
-            _save_order(request, form, formset, "Order #{order.pk} updated.")
-            return redirect("orders:detail", pk=pk)
+            if _save_order(request, form, formset, "Order #{order.pk} updated."):
+                return redirect("orders:detail", pk=pk)
         messages.error(request, "Could not update order. Please fix the errors below.")
     else:
         formset = ItemFormSet(instance=order, form_kwargs={"shop": shop})
@@ -123,7 +131,7 @@ def order_update(request, pk):
 @roles_required(STAFF)
 def order_advance(request, pk):
     with transaction.atomic():
-        order = get_object_or_404(_scope(request.user), pk=pk)
+        order = get_object_or_404(_scope(request.user).select_related(None).prefetch_related(None).select_for_update(), pk=pk)
         nxt = order.next_status
         if nxt is None:
             messages.error(request, "This order can't move to another stage.")
@@ -138,7 +146,7 @@ def order_advance(request, pk):
 @roles_required(STAFF)
 def order_cancel(request, pk):
     with transaction.atomic():
-        order = get_object_or_404(_scope(request.user), pk=pk)
+        order = get_object_or_404(_scope(request.user).select_related(None).prefetch_related(None).select_for_update(), pk=pk)
         if not order.is_editable:
             messages.error(request, "Only orders still in “Received” can be cancelled.")
         else:
@@ -208,13 +216,18 @@ def service_list(request):
             if form.is_valid():
                 svc = form.save(commit=False)
                 svc.shop = shop
-                svc.save()
+                try:
+                    with transaction.atomic():
+                        svc.save()
+                except IntegrityError:
+                    form.add_error("name", "Service already exists.")
+                    return render(request, "orders/service_list.html", {"services": Service.objects.filter(shop=shop), "form": form})
                 messages.success(request, f"“{svc.name}” added.")
                 return redirect("orders:services")
             messages.error(request, "Could not add service. Please check the errors below.")
         elif action in ("toggle", "price"):
             sid = request.POST.get("id", "")
-            if not sid.isdigit():
+            if not sid.isascii() or not sid.isdigit() or len(sid) > 18:
                 raise Http404
             svc = get_object_or_404(Service, pk=int(sid), shop=shop)
             if action == "toggle":

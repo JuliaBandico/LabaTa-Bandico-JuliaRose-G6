@@ -20,7 +20,7 @@ class Service(models.Model):
 
     class Meta:
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(fields=["shop", "name"], name="uniq_service_per_shop")]
+        constraints = [models.UniqueConstraint(fields=["shop", "name"], name="uniq_service_per_shop"), models.CheckConstraint(condition=models.Q(price__gte=Decimal("0.01"), price__lte=Decimal("99999.99")), name="valid_service_price")]
 
     def clean(self):
         super().clean()
@@ -66,6 +66,10 @@ class Order(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(total__gte=0, cash_rendered__gte=models.F("total")), name="valid_order_payment"),
+            models.CheckConstraint(condition=models.Q(status__in=["received", "washing", "drying", "folding", "ready", "claimed", "cancelled"]), name="valid_order_status"),
+        ]
 
     def __str__(self):
         return f"Order #{self.pk} – {self.customer}"
@@ -103,7 +107,7 @@ class Order(models.Model):
         return nxt.label if nxt is not None else ""
 
     def recalc_total(self):
-        self.total = sum((i.subtotal for i in self.items.all()), Decimal("0.00"))
+        self.total = sum((i.subtotal for i in OrderItem.objects.filter(order=self)), Decimal("0.00"))
 
     def save(self, *args, **kwargs):
         if not self.claim_code:
@@ -128,6 +132,9 @@ class OrderItem(models.Model):
         editable=False,
         validators=[MinValueValidator(Decimal("0.01"))],
     )
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(quantity__gte=1, quantity__lte=50, unit_price__gt=0), name="valid_order_item")]
 
     def clean(self):
         super().clean()
