@@ -40,6 +40,9 @@
         table { width: 100%; border-collapse: collapse; }
         th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-color); font-size: 14px; }
         th { color: var(--text-muted); font-weight: 600; }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-size: 14px; font-weight: 500; }
+        .alert-success { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .alert-danger, .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     </style>
 </head>
 <body>
@@ -60,6 +63,7 @@
     </nav>
 
     <div class="container">
+        {% include "orders/_messages.html" %}
         <div class="welcome-banner">
             <h1>Counter Terminal</h1>
             <p>Take in new laundry, compute cash and change, and move orders through each stage.</p>

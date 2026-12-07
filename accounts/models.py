@@ -1,7 +1,14 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+
+
+phone_validator = RegexValidator(
+    regex=r'^[\d\s+\-()]{7,15}$',
+    message="Enter a valid contact number (7 to 15 digits/characters: digits, spaces, +, -, parentheses).",
+)
 
 class Shop(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -25,7 +32,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='customer')  # keep your existing default
     shop = models.ForeignKey('Shop', null=True, blank=True, on_delete=models.SET_NULL, related_name='members')
-    contact_number = models.CharField(max_length=15, blank=True, null=True)
+    contact_number = models.CharField(max_length=15, blank=True, null=True, validators=[phone_validator])
     profile_photo = models.ImageField(upload_to='profile_photos/', blank=True, null=True)
 
     def __str__(self):
@@ -39,4 +46,7 @@ def create_user_profile(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
-    instance.profile.save()
+    if hasattr(instance, 'profile'):
+        instance.profile.save()
+    else:
+        UserProfile.objects.get_or_create(user=instance)

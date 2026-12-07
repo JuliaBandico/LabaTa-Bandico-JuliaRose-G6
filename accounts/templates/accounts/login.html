@@ -15,11 +15,15 @@
         .footer-link { text-align: center; margin-top: 15px; }
         .footer-link a { color: #007bff; text-decoration: none; }
         .errorlist { color: red; font-size: 14px; list-style: none; padding: 0; }
+        .alert { padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+        .alert-success { background: #e6f6ea; color: #1a6b32; }
+        .alert-danger, .alert-error { background: #fdeaea; color: #a12626; }
     </style>
 </head>
 <body>
     <div class="card">
         <h2>Log In</h2>
+        {% include "orders/_messages.html" %}
         {% if form.errors %}
             <p style="color: red; text-align: center;">Invalid username or password.</p>
         {% endif %}

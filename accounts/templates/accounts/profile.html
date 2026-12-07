@@ -13,7 +13,12 @@
         button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; font-size: 16px; cursor: pointer; }
         button:hover { background: #0056b3; }
         .back-link { display: inline-block; margin-bottom: 20px; color: #007bff; text-decoration: none; }
-        .messages { background: #d4edda; color: #155724; padding: 10px; border-radius: 4px; margin-bottom: 20px; }
+        .messages { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+        .messages.success { background: #d4edda; color: #155724; }
+        .messages.error { background: #fdeaea; color: #a12626; }
+        .errorlist { color: #b91c1c; list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; }
+        .avatar-wrap { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+        .avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; }
     </style>
 </head>
 <body>
@@ -21,13 +26,23 @@
         <a href="{% url 'dashboard_redirect' %}" class="back-link">&larr; Back to Dashboard</a>
         <h2>My Profile</h2>
 
+        {% if request.user.profile.profile_photo %}
+            <div class="avatar-wrap">
+                <img class="avatar" src="{{ request.user.profile.profile_photo.url }}" alt="{{ request.user.username }}'s profile photo">
+                <div>
+                    <strong>{{ request.user.username }}</strong><br>
+                    <small>{{ request.user.profile.get_role_display }}</small>
+                </div>
+            </div>
+        {% endif %}
+
         {% if messages %}
             {% for message in messages %}
-                <div class="messages">{{ message }}</div>
+                <div class="messages {{ message.tags }}">{{ message }}</div>
             {% endfor %}
         {% endif %}
 
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST" enctype="multipart/form-data" novalidate>
             {% csrf_token %}
             {{ user_form.as_p }}
             {{ profile_form.as_p }}

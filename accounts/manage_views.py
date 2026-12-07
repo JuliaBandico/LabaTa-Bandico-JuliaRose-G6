@@ -56,15 +56,17 @@ def shop_list(request):
 @roles_required(ADMIN)
 def shop_create(request):
     form = ShopCreateForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        with transaction.atomic():
-            shop = Shop.objects.create(name=form.cleaned_data["shop_name"])
-            _make_account(form, OWNER, shop)
-            Service.objects.bulk_create(
-                [Service(shop=shop, name=n, price=Decimal(p)) for n, p in DEFAULT_SERVICES]
-            )
-        messages.success(request, f"Shop “{shop.name}” and its owner account were created.")
-        return redirect("manage:shop_list")
+    if request.method == "POST":
+        if form.is_valid():
+            with transaction.atomic():
+                shop = Shop.objects.create(name=form.cleaned_data["shop_name"])
+                _make_account(form, OWNER, shop)
+                Service.objects.bulk_create(
+                    [Service(shop=shop, name=n, price=Decimal(p)) for n, p in DEFAULT_SERVICES]
+                )
+            messages.success(request, f"Shop “{shop.name}” and its owner account were created.")
+            return redirect("manage:shop_list")
+        messages.error(request, "Please correct the errors below.")
     return render(request, "accounts/account_form.html", {
         "form": form, "title": "New shop and owner account",
         "back": "manage:shop_list", "submit": "Create shop",
@@ -101,10 +103,13 @@ def staff_list(request):
 @roles_required(OWNER)
 def staff_create(request):
     form = AccountCreateForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = _make_account(form, STAFF, shop_of(request.user))
-        messages.success(request, f"Counter staff account “{user.username}” created.")
-        return redirect("manage:staff_list")
+    if request.method == "POST":
+        if form.is_valid():
+            with transaction.atomic():
+                user = _make_account(form, STAFF, shop_of(request.user))
+            messages.success(request, f"Counter staff account “{user.username}” created.")
+            return redirect("manage:staff_list")
+        messages.error(request, "Please correct the errors below.")
     return render(request, "accounts/account_form.html", {
         "form": form, "title": "New counter staff account",
         "back": "manage:staff_list", "submit": "Create staff account",
