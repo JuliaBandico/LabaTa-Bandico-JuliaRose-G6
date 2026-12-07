@@ -37,7 +37,7 @@ def role_of(user):
     shop = getattr(profile, "shop", None)
     if shop is not None and not shop.is_active:
         return None
-    if role in (OWNER, STAFF) and shop is None:
+    if role in (OWNER, STAFF, CUSTOMER) and shop is None:
         return None
     return role
 

@@ -1,38 +1,69 @@
 {% extends "orders/base_orders.html" %}
 {% block content %}
-<h2>Services &amp; prices</h2>
+<div class="page-header">
+  <div>
+    <h2>Services &amp; prices</h2>
+    <p class="page-subtitle">Manage laundry services and unit prices for your shop.</p>
+  </div>
+</div>
+
 {% include "orders/_messages.html" %}
 
-<table>
-    <tr><th>Service</th><th>Price (₱)</th><th>Status</th><th></th></tr>
-    {% for s in services %}
-    <tr>
-        <td>{{ s.name }}</td>
-        <td>
-            <form method="post" style="display:inline">{% csrf_token %}
-                <input type="hidden" name="action" value="price"><input type="hidden" name="id" value="{{ s.pk }}">
-                <input type="number" step="0.01" min="0.01" name="price" value="{{ s.price }}" style="width:90px">
-                <button>Save</button>
+<div class="order-grid">
+  <div class="card">
+    <h3 class="card-title">Current Services</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Service</th><th>Price (₱)</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in services %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>
+            <form method="post" style="display:flex; gap:6px; align-items:center; margin:0;" novalidate>
+              {% csrf_token %}
+              <input type="hidden" name="action" value="price">
+              <input type="hidden" name="id" value="{{ s.pk }}">
+              <input type="number" step="0.01" min="0.01" name="price" value="{{ s.price }}" style="width:100px;">
+              <button class="btn" type="submit">Save</button>
             </form>
-        </td>
-        <td>{% if s.is_active %}Active{% else %}Hidden{% endif %}</td>
-        <td>
-            <form method="post" style="display:inline">{% csrf_token %}
-                <input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ s.pk }}">
-                <button>{% if s.is_active %}Hide{% else %}Show{% endif %}</button>
+          </td>
+          <td>{% if s.is_active %}Active{% else %}Hidden{% endif %}</td>
+          <td>
+            <form method="post" style="display:inline; margin:0;"
+                  onsubmit="return confirm('{% if s.is_active %}Hide{% else %}Show{% endif %} {{ s.name|escapejs }}?')">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="id" value="{{ s.pk }}">
+              <button class="btn btn-secondary" type="submit">{% if s.is_active %}Hide{% else %}Show{% endif %}</button>
             </form>
-        </td>
-    </tr>
-    {% empty %}<tr><td colspan="4">No services yet.</td></tr>
-    {% endfor %}
-</table>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No services yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 
-<h3>Add a service</h3>
-<form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="add">
-    {{ form.non_field_errors }}
-    {% for field in form %}<p>{{ field.label_tag }} {{ field }} {{ field.errors }}</p>{% endfor %}
-    <button type="submit">Add service</button>
-</form>
+  <div class="card">
+    <h3 class="card-title">Add a service</h3>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add">
+      {% if form.non_field_errors %}
+        <div class="alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+        <div class="field-row">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button class="btn-submit" type="submit">Add service</button>
+    </form>
+  </div>
+</div>
 {% endblock %}
