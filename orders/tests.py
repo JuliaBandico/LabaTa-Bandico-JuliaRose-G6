@@ -199,3 +199,60 @@ class OrderCoreFeatureTests(TestCase):
         csrf_client.force_login(self.staff)
         resp = csrf_client.post(reverse("orders:advance", args=[self.order1.pk]))
         self.assertEqual(resp.status_code, 403)
+
+    def _edit_payload(self, cash, items):
+        data = self._order_payload(self.customer1.pk, cash, items)
+        ids = list(self.order1.items.order_by("pk").values_list("pk", flat=True))
+        data["items-INITIAL_FORMS"] = str(len(ids))
+        for idx, item_id in enumerate(ids):
+            data[f"items-{idx}-id"] = str(item_id)
+        return data
+
+    def test_update_recomputes_total_and_preserves_snapshot_price(self):
+        self.client.force_login(self.staff)
+        self.wash.price = Decimal("80.00")
+        self.wash.save()
+        data = self._edit_payload("150.00", [(self.wash.pk, 2), (self.detergent.pk, 1)])
+        response = self.client.post(reverse("orders:update", args=[self.order1.pk]), data)
+        self.assertRedirects(response, reverse("orders:detail", args=[self.order1.pk]))
+        self.order1.refresh_from_db()
+        self.assertEqual(self.order1.total, Decimal("130.00"))
+        self.assertEqual(self.order1.change, Decimal("20.00"))
+
+    def test_update_can_reduce_total_and_payment(self):
+        self.client.force_login(self.staff)
+        data = self._edit_payload("60.00", [(self.wash.pk, 1), (self.detergent.pk, 1)])
+        data["items-1-DELETE"] = "on"
+        response = self.client.post(reverse("orders:update", args=[self.order1.pk]), data)
+        self.assertRedirects(response, reverse("orders:detail", args=[self.order1.pk]))
+        self.order1.refresh_from_db()
+        self.assertEqual(self.order1.total, Decimal("60.00"))
+        self.assertEqual(self.order1.items.count(), 1)
+
+    def test_tampered_formset_cannot_omit_existing_items(self):
+        self.client.force_login(self.staff)
+        data = self._order_payload(self.customer1.pk, "10.00", [(self.detergent.pk, 1)])
+        response = self.client.post(reverse("orders:update", args=[self.order1.pk]), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["formset"].non_form_errors())
+        self.order1.refresh_from_db()
+        self.assertEqual(self.order1.total, Decimal("70.00"))
+        self.assertEqual(self.order1.items.count(), 2)
+
+    def test_cross_shop_service_rejected(self):
+        self.client.force_login(self.staff)
+        data = self._order_payload(self.customer1.pk, "100.00", [(self.other_service.pk, 1)])
+        response = self.client.post(reverse("orders:create"), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("service", response.context["formset"].forms[0].errors)
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_database_rejects_invalid_payment(self):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Order.objects.filter(pk=self.order1.pk).update(cash_rendered=Decimal("0.00"))
+
+    def test_malformed_service_id_returns_404(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("orders:services"), {"action": "price", "id": "²", "price": "10"})
+        self.assertEqual(response.status_code, 404)

@@ -47,8 +47,11 @@ class OrderForm(forms.ModelForm):
                 service = form.cleaned_data.get("service")
                 quantity = form.cleaned_data.get("quantity")
                 if service is not None and quantity:
-                    total += Decimal(str(service.price)) * Decimal(str(quantity))
+                    total += form.effective_price * quantity
 
+            self.instance.total = total
+            if total > Decimal("99999999.99"):
+                self.add_error("cash_rendered", "Order total exceeds the supported amount.")
             if cash_rendered < total:
                 self.add_error("cash_rendered", f"Cash is short. Total is ₱{total:.2f}.")
 
@@ -71,11 +74,37 @@ class ItemForm(forms.ModelForm):
             if self.instance.pk and self.instance.service_id:
                 q |= Q(pk=self.instance.service_id)
             self.fields["service"].queryset = Service.objects.filter(q, shop=shop).order_by("name")
+        self.original_service = self.instance.service_id
+        self.original_price = self.instance.unit_price
+
+    @property
+    def effective_price(self):
+        service = self.cleaned_data["service"]
+        if self.instance.pk and service.pk == self.original_service:
+            return self.original_price
+        return service.price
+
+    def save(self, commit=True):
+        item = super().save(commit=False)
+        item.unit_price = self.effective_price
+        if commit:
+            item.save()
+        return item
 
 
 class BaseItemFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
+        if any(self.errors):
+            return
+        expected = set(self.get_queryset().values_list("pk", flat=True))
+        submitted = [f.cleaned_data.get("id") for f in self.initial_forms]
+        if (self.initial_form_count() != len(expected) or
+                any(item is None for item in submitted) or
+                {item.pk for item in submitted} != expected or
+                len(submitted) != len(expected) or
+                any(f.cleaned_data.get("id") for f in self.extra_forms)):
+            raise forms.ValidationError("Invalid item records. Reload the order and try again.")
         seen, count = set(), 0
         for form in self.forms:
             if not form.cleaned_data or form.cleaned_data.get("DELETE"):
@@ -92,7 +121,7 @@ class BaseItemFormSet(BaseInlineFormSet):
 
 
 ItemFormSet = inlineformset_factory(
-    Order, OrderItem, form=ItemForm, formset=BaseItemFormSet, extra=2, can_delete=True
+    Order, OrderItem, form=ItemForm, formset=BaseItemFormSet, extra=2, can_delete=True, max_num=100, validate_max=True, absolute_max=120
 )
 
 
