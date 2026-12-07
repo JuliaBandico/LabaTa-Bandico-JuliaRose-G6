@@ -3,9 +3,11 @@ Django settings for core project.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
@@ -13,11 +15,17 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-r@s4ia6v2vn6l%bng546+f8zi_u(#tk!8c0e_y&m0hop4lf_yb')
+SECRET_KEY = os.getenv('SECRET_KEY')
+if not SECRET_KEY:
+    if 'test' in sys.argv:
+        SECRET_KEY = 'test-only-insecure-secret-key-not-for-prod'
+    else:
+        raise ImproperlyConfigured("SECRET_KEY environment variable must be set in .env")
 
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = []
+_raw_hosts = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost,testserver')
+ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(',') if h.strip()]
 
 
 # Application definition
@@ -48,7 +56,7 @@ ROOT_URLCONF = 'core.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -64,15 +72,30 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 
-# Database: PostgreSQL / Supabase (NEW: replaces SQLite)
-# DATABASE_URL must be set in your .env file. It raises a clear error if missing.
-DATABASES = {
-    'default': dj_database_url.parse(
-        os.environ['DATABASE_URL'],
-        conn_max_age=600,
-        ssl_require=True,
-    )
-}
+# Database: PostgreSQL / Supabase in runtime; SQLite fallback for tests or when DATABASE_URL is unset
+_database_url = os.getenv('DATABASE_URL', '').strip()
+if 'test' in sys.argv and not os.getenv('TEST_DATABASE_URL'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+elif _database_url:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            _database_url,
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -96,9 +119,14 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files
+# Static and media files
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard_redirect'
 
 
 # Email (CHANGED: Django reads EMAIL_BACKEND; the old MAILERS setting was ignored)
