@@ -19,6 +19,9 @@
         .action-btn { display: inline-block; background: #00b4d2; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; margin-top: 10px; }
         .action-btn:hover { background: #0077b6; }
         .big { font-size: 28px; font-weight: bold; color: #00b4d2; margin: 10px 0 0 0; }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-size: 14px; font-weight: 500; }
+        .alert-success { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .alert-danger, .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     </style>
 </head>
 <body>
@@ -35,6 +38,7 @@
         </div>
     </nav>
     <div class="container">
+        {% include "orders/_messages.html" %}
         <div class="welcome-banner">
             <h1>Fresh & Clean, Right on Time!</h1>
             <p>Track your laundry drop-offs, check active washing statuses, and view your digital receipts with LabaTa.</p>

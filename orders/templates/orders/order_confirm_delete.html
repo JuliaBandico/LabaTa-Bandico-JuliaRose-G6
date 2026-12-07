@@ -1,6 +1,12 @@
 {% extends "orders/base_orders.html" %}
 {% block content %}
-<h2>Delete order #{{ order.pk }}?</h2>
-<p>This permanently removes the order and its items.</p>
-<form method="post">{% csrf_token %}<button>Yes, delete</button> <a href="{% url 'orders:detail' order.pk %}">No, go back</a></form>
+<div class="card" style="max-width:520px; margin:24px auto;">
+  <h2 style="margin-top:0;">Delete order #{{ order.pk }}?</h2>
+  <p>This permanently removes Order #{{ order.pk }} ({{ order.customer.username }}) and its items. This cannot be undone.</p>
+  <form method="post" style="display:flex; gap:10px; align-items:center; margin-top:18px;">
+    {% csrf_token %}
+    <button class="btn btn-danger" type="submit">Yes, delete</button>
+    <a class="nav-link" href="{% url 'orders:detail' order.pk %}">No, go back</a>
+  </form>
+</div>
 {% endblock %}

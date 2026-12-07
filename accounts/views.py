@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import transaction
 
 from orders.permissions import ADMIN, CUSTOMER, OWNER, STAFF, role_of
 
@@ -27,20 +28,25 @@ def home_for(request):
 
 def register_view(request):
     """Public registration. Always creates a customer of the chosen shop."""
+    if request.user.is_authenticated:
+        return redirect('dashboard_redirect')
+
     if request.method == 'POST':
         form = CustomerRegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save(commit=False)
-            user.set_password(form.cleaned_data['password'])  # Hashes password securely
-            user.save()
+            with transaction.atomic():
+                user = form.save(commit=False)
+                user.set_password(form.cleaned_data['password'])  # Hashes password securely
+                user.save()
 
-            profile = user.profile
-            profile.role = CUSTOMER
-            profile.shop = form.cleaned_data['shop']
-            profile.save()
+                profile = user.profile
+                profile.role = CUSTOMER
+                profile.shop = form.cleaned_data['shop']
+                profile.save()
 
             messages.success(request, "Registration successful! You can now log in.")
             return redirect('login')
+        messages.error(request, "Please correct the errors below.")
     else:
         form = CustomerRegistrationForm()
     return render(request, 'accounts/register.html', {'form': form})
@@ -69,14 +75,19 @@ def customer_dashboard(request):
 
 @login_required
 def profile_view(request):
+    if role_of(request.user) is None:
+        return home_for(request)
+
     if request.method == 'POST':
         user_form = UserUpdateForm(request.POST, instance=request.user)
         profile_form = UserProfileUpdateForm(request.POST, request.FILES, instance=request.user.profile)
         if user_form.is_valid() and profile_form.is_valid():
-            user_form.save()
-            profile_form.save()
+            with transaction.atomic():
+                user_form.save()
+                profile_form.save()
             messages.success(request, "Your profile has been updated successfully!")
             return redirect('profile')
+        messages.error(request, "Please fix the profile errors below.")
     else:
         user_form = UserUpdateForm(instance=request.user)
         profile_form = UserProfileUpdateForm(instance=request.user.profile)

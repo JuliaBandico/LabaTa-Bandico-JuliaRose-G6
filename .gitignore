@@ -9,6 +9,10 @@ __pycache__/
 
 # Local Database
 db.sqlite3
+test_db.sqlite3
+
+# Uploaded Media
+media/
 
 # IDE
 .vscode/
