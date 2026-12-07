@@ -49,7 +49,7 @@ production database. Set a unique SECRET_KEY in .env, DEBUG=False and
 ALLOWED_HOSTS=127.0.0.1,localhost. After migrating, run:
 
 ```bash
-python manage.py shell < docs/seed_pd3_demo.py
+python manage.py shell < scripts/seed_pd3_demo.py
 python manage.py runserver
 ```
 
