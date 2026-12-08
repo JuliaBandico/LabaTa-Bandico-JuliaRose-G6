@@ -6,7 +6,7 @@ Built with **Django** (backend and responsive Django templates) and **PostgreSQL
 
 Developed by **Julia Rose L. Bandico (G6)** for Project Development.
 
-- **Live Deployment (Render)**: Pending confirmation of the exact public HTTPS address.
+- **Live Deployment (Render)**: https://labata.onrender.com
 - **GitHub Repository**: https://github.com/JuliaBandico/LabaTa-Bandico-JuliaRose-G6
 
 ---
@@ -237,7 +237,8 @@ Open http://localhost:8000/ using HTTP locally. Render uses HTTPS in production.
 - [PD3 Hardening Report](docs/LabaTa-Bandico-JuliaRose-G6-PD3.pdf)
 - [PD4 Deployment Guide](docs/PD4-DEPLOYMENT.md)
 - [PD4 Verification Checklist](docs/PD4-VERIFICATION.md)
-- Final SRS/SDD PDF: pending confirmation of the final document and deployment link.
+- [Final SRS/SDD — PD4 (PDF)](docs/LabaTa-Bandico-JuliaRose-G6-SRS.pdf)
+- [Final SRS/SDD — PD4 (DOCX)](docs/LabaTa-Bandico-JuliaRose-G6-SRS.docx)
 
 ---
 
