@@ -19,9 +19,12 @@
         .alert-success { background: #e6f6ea; color: #1a6b32; }
         .alert-danger, .alert-error { background: #fdeaea; color: #a12626; }
     </style>
+{% load static %}
+<link rel="stylesheet" href="{% static 'labata/theme.css' %}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
-<body>
-    <div class="card">
+<body style="padding:0"><div class="auth-shell"><aside class="auth-intro"><a class="site-brand" href="{% url 'login' %}"><span class="brand-mark" aria-hidden="true"></span><span>LabaTa<small>LAUNDRY MANAGEMENT</small></span></a><h1>Fresh laundry.<br>Less worry.</h1><p>Your laundry, organized from drop-off to pickup.</p></aside><main class="auth-main">
+    <div class="card auth-card">
         <h2>Log In</h2>
         {% include "orders/_messages.html" %}
         {% if form.errors %}
@@ -36,5 +39,5 @@
             <p>Don't have an account? <a href="{% url 'register' %}">Register here</a></p>
         </div>
     </div>
-</body>
+</main></div></body>
 </html>

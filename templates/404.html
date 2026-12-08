@@ -59,8 +59,10 @@
       background: #0369a1;
     }
   </style>
+{% load static %}
+<link rel="stylesheet" href="{% static 'labata/theme.css' %}">
 </head>
-<body>
+<body class="error-page">
   <div class="card">
     <span class="code">404 Error</span>
     <h1>Page Not Found</h1>
