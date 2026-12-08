@@ -154,16 +154,16 @@ Static asset collection also succeeded. Run tests locally against disposable tes
 
 ## 🔑 Test Accounts
 
-The original accounts were reset. Current dedicated test credentials have not yet been confirmed; the following roles must be populated and verified before submission.
+The following credentials are provided for project evaluation using dedicated test data only.
 
-| Role | Username / Email | Test Password | Access Level |
+| Role | Username | Test Password | Access Level |
 | :--- | :--- | :--- | :--- |
-| Platform Administrator | Pending | Pending | Shop management |
-| Shop Owner | Pending | Pending | Shop operations |
-| Counter Staff | Pending | Pending | Order processing |
-| Customer | Pending | Pending | Own order tracking |
+| Platform Administrator | `Admin` | `labataadminjulia` | Shop management |
+| Shop Owner | `Labandera` | `labanderaowner` | Shop operations |
+| Counter Staff | `Rainera` | `rainerabandico` | Order processing |
+| Customer | `Miles` | `milespassword` | Own order tracking |
 
-Publish only dedicated synthetic test account credentials. Never publish the personal administrator password, database password or Django secret key.
+Test credentials supplied by the project owner; live login verification remains required. Do not use these public credentials for personal or real business data. Rotate or disable demo accounts after grading.
 
 ---
 
