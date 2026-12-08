@@ -17,9 +17,12 @@
         .alert-success { background: #e6f6ea; color: #1a6b32; }
         .alert-error, .alert-danger { background: #fdeaea; color: #a12626; }
     </style>
+{% load static %}
+<link rel="stylesheet" href="{% static 'labata/theme.css' %}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
-<body>
-    <div class="box">
+<body style="padding:0"><div class="auth-shell"><aside class="auth-intro"><a class="site-brand" href="{% url 'login' %}"><span class="brand-mark" aria-hidden="true"></span><span>LabaTa<small>LAUNDRY MANAGEMENT</small></span></a><h1>Fresh laundry.<br>Less worry.</h1><p>Your laundry, organized from drop-off to pickup.</p></aside><main class="auth-main">
+    <div class="card auth-card">
         <h2>Create your LabaTa account</h2>
         {% for m in messages %}<div class="alert alert-{{ m.tags }}">{{ m }}</div>{% endfor %}
         <form method="post">
@@ -35,5 +38,5 @@
         </form>
         <p style="text-align:center;">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
     </div>
-</body>
+</main></div></body>
 </html>
