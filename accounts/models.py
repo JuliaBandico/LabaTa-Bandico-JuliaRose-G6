@@ -50,3 +50,8 @@ def save_user_profile(sender, instance, **kwargs):
         instance.profile.save()
     else:
         UserProfile.objects.get_or_create(user=instance)
+
+class StoredMedia(models.Model):
+    """Profile image bytes kept in the same persistent database."""
+    name = models.CharField(max_length=255, primary_key=True)
+    data = models.BinaryField(editable=False)

@@ -106,6 +106,9 @@ class UserProfileUpdateForm(forms.ModelForm):
             ext = os.path.splitext(photo.name)[1].lower()
             if ext not in ALLOWED_IMAGE_EXTENSIONS:
                 raise forms.ValidationError("Upload a valid image file (.jpg, .jpeg, .png, or .webp).")
+            expected_formats = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}
+            if getattr(getattr(photo, 'image', None), 'format', None) != expected_formats[ext]:
+                raise forms.ValidationError("The image content must match its extension.")
             if photo.size > MAX_PHOTO_BYTES:
                 raise forms.ValidationError("Profile photo must be 2 MB or smaller.")
         return photo

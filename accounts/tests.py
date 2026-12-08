@@ -140,3 +140,36 @@ class StandardFeaturesTests(TestCase):
         resp = self.client.get("/nonexistent-page-check/")
         self.assertEqual(resp.status_code, 404)
         self.assertContains(resp, "Page Not Found", status_code=404)
+
+
+class ProductionMediaTests(TestCase):
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'accounts.storage.DatabaseMediaStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_photo_persists_and_is_private(self):
+        from .models import StoredMedia
+        shop = Shop.objects.create(name='Media Test')
+        user = User.objects.create_user('photo_user', password='test-only-secret')
+        user.profile.shop = shop
+        user.profile.save()
+        other = User.objects.create_user('other_user', password='test-only-secret')
+        other.profile.shop = shop
+        other.profile.save()
+        self.client.force_login(user)
+        response = self.client.post(reverse('profile'), {
+            'first_name': 'Demo', 'last_name': 'User', 'email': 'photo@example.test',
+            'contact_number': '', 'profile_photo': _make_test_image(),
+        })
+        self.assertRedirects(response, reverse('profile'))
+        user.refresh_from_db()
+        name = user.profile.profile_photo.name
+        url = user.profile.profile_photo.url
+        self.assertTrue(StoredMedia.objects.filter(pk=name).exists())
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/png')
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
