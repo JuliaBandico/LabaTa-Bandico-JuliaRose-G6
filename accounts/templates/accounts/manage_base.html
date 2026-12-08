@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
     <meta charset="UTF-8">
     <title>{% block title %}LabaTa{% endblock %}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,28 +43,12 @@
         td input { min-width:0; width:90px; } .err { color:#dc2626; }
         .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
     </style>
+{% load static %}
+<link rel="stylesheet" href="{% static 'labata/theme.css' %}">
 </head>
 <body>
-    <nav>
-        <div class="brand"><div class="brand-icon">🫧</div>LabaTa</div>
-        <div class="nav-links">
-            {% if user_role == "admin" %}
-                <a href="{% url 'admin_dashboard' %}">Dashboard</a>
-                <a href="{% url 'manage:shop_list' %}">Shops</a>
-            {% elif user_role == "shop_owner" %}
-                <a href="{% url 'manage:owner_dashboard' %}">Dashboard</a>
-                <a href="{% url 'manage:staff_list' %}">Staff</a>
-                <a href="{% url 'manage:customer_list' %}">Customers</a>
-                <a href="{% url 'orders:services' %}">Services</a>
-                <a href="{% url 'orders:list' %}">Orders</a>
-            {% endif %}
-            <span class="nav-user">{{ request.user.username }}</span>
-            <a href="{% url 'profile' %}">My Profile</a>
-            <form action="{% url 'logout' %}" method="POST" style="display:inline;">
-                {% csrf_token %}<button type="submit" class="logout-btn">Logout</button>
-            </form>
-        </div>
-    </nav>
+{% include "labata_nav.html" %}
+
     <div class="container">
         {% include "orders/_messages.html" %}
         {% block content %}{% endblock %}
