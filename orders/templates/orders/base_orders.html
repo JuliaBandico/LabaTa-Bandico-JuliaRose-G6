@@ -335,33 +335,12 @@
       font-weight: 500;
     }
   </style>
+{% load static %}
+<link rel="stylesheet" href="{% static 'labata/theme.css' %}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="{% url 'orders:list' %}">
-      <span>LabaTa</span>
-      <span class="brand-pill">Orders</span>
-    </a>
+{% include "labata_nav.html" %}
 
-    <nav class="nav-group">
-      {% if user_role == "shop_owner" %}
-        <a class="nav-link" href="{% url 'manage:owner_dashboard' %}">Dashboard</a>
-        <a class="nav-link" href="{% url 'orders:list' %}">Orders</a>
-        <a class="nav-link" href="{% url 'orders:services' %}">Services</a>
-      {% elif user_role == "counter_staff" %}
-        <a class="nav-link" href="{% url 'orders:staff_dashboard' %}">Dashboard</a>
-        <a class="nav-link" href="{% url 'orders:list' %}">Orders</a>
-      {% else %}
-        <a class="nav-link" href="{% url 'customer_dashboard' %}">Dashboard</a>
-        <a class="nav-link" href="{% url 'orders:list' %}">My orders</a>
-      {% endif %}
-      <a class="nav-link" href="{% url 'profile' %}">Profile</a>
-      <form action="{% url 'logout' %}" method="post" style="display:inline; margin:0;">
-        {% csrf_token %}
-        <button type="submit" class="nav-logout">Logout</button>
-      </form>
-    </nav>
-  </header>
 
   <main class="container">
     {% block content %}{% endblock %}
