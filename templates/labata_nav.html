@@ -1,0 +1,24 @@
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="{% url 'dashboard_redirect' %}"><span class="brand-mark" aria-hidden="true">◉</span><span>LabaTa<small>LAUNDRY MANAGEMENT</small></span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="{% url 'dashboard_redirect' %}">Dashboard</a>
+      {% if user_role == "admin" %}
+        <a href="{% url 'manage:shop_list' %}">Shops</a>
+      {% elif user_role == "shop_owner" %}
+        <a href="{% url 'manage:staff_list' %}">Staff</a>
+        <a href="{% url 'manage:customer_list' %}">Customers</a>
+        <a href="{% url 'orders:services' %}">Services</a>
+        <a href="{% url 'orders:list' %}">Orders</a>
+      {% elif user_role == "counter_staff" %}
+        <a href="{% url 'orders:list' %}">Orders</a>
+      {% elif user_role == "customer" %}
+        <a href="{% url 'orders:list' %}">My Orders</a>
+      {% endif %}
+      <a href="{% url 'profile' %}">My Profile</a>
+    </nav>
+    <div class="site-account"><span class="account-name">{{ request.user.username }}</span>
+      <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="site-logout" type="submit">Logout</button></form>
+    </div>
+  </div>
+</header>
