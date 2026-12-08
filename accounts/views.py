@@ -80,11 +80,17 @@ def profile_view(request):
 
     if request.method == 'POST':
         user_form = UserUpdateForm(request.POST, instance=request.user)
+        old_photo = request.user.profile.profile_photo.name
         profile_form = UserProfileUpdateForm(request.POST, request.FILES, instance=request.user.profile)
         if user_form.is_valid() and profile_form.is_valid():
             with transaction.atomic():
                 user_form.save()
                 profile_form.save()
+                new_photo = request.user.profile.profile_photo
+                if old_photo and old_photo != new_photo.name:
+                    from .storage import DatabaseMediaStorage
+                    if isinstance(new_photo.storage, DatabaseMediaStorage):
+                        new_photo.storage.delete(old_photo)
             messages.success(request, "Your profile has been updated successfully!")
             return redirect('profile')
         messages.error(request, "Please fix the profile errors below.")
@@ -96,3 +102,20 @@ def profile_view(request):
         'user_form': user_form,
         'profile_form': profile_form
     })
+
+@login_required
+def profile_media(request, name):
+    """Only serve the current user's uploaded image, with a safe image MIME type."""
+    from django.http import Http404, HttpResponse
+    from .models import StoredMedia
+    from pathlib import PurePosixPath
+    if role_of(request.user) is None or request.user.profile.profile_photo.name != name:
+        raise Http404
+    mime = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}.get(PurePosixPath(name).suffix.lower())
+    if mime is None:
+        raise Http404
+    try:
+        item = StoredMedia.objects.get(pk=name)
+    except StoredMedia.DoesNotExist:
+        raise Http404
+    return HttpResponse(bytes(item.data), content_type=mime, headers={'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff'})

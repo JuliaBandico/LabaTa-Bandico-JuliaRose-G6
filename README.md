@@ -1,66 +1,105 @@
-# LabaTa-Bandico-JuliaRose-G6
+# LabaTa – Bandico – Julia Rose – G6
 
-LabaTa is a Django-based multi-shop laundry order and service management web application supporting Customers, Counter Staff, Shop Owners, and Platform Administrators.
+Multi-shop laundry order and service management system (Django).
 
-## Setup
+- Repository: https://github.com/JuliaBandico/LabaTa-Bandico-JuliaRose-G6
+- Deployment link: **Pending actual Render deployment. Replace this line with the real HTTPS URL.**
+- Deploy branch: `main`
 
-1. Create and activate a virtual environment, then install dependencies:
+## Features
+
+Customers register with an active shop, sign in with username/email, edit their profile,
+upload a profile photo, and view their own order history and claim codes. Counter staff
+create orders, edit received orders, record cash, advance stages and cancel eligible orders.
+Shop owners manage staff, customers, services and shop orders (including deletion).
+Platform administrators create shops and owners and control shop activation.
+PD3 checks include role and shop isolation, CSRF, input/payment validation, stage
+restrictions, price snapshots, database constraints, and custom 404/500 templates.
+
+## Test accounts (dedicated synthetic demo database only)
+
+| Role | Username | Password |
+|---|---|---|
+| Platform administrator | demo_admin | Pending: use the DEMO_PASSWORD you choose |
+| Shop owner | demo_owner | Same demo password |
+| Counter staff | demo_staff | Same demo password |
+| Customer | demo_customer | Same demo password |
+
+Choose a unique strong **test-only** password, enter it in Render as `DEMO_PASSWORD`,
+and replace the password column here with that actual test password before submission.
+Never reuse an actual account password or share a database password/secret key.
+Demo admin is an application role, not a Django superuser. Do not store personal or real
+business data in this publicly demonstrated database. Public demo credentials allow others
+to change demo records; verify or restore the demo before grading.
+
+## Local development (not the hosted deployment)
+
+Python 3.12; create and activate a virtual environment, then:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-2. Create a `.env` file in the project root (never commit `.env`):
-
-```env
-SECRET_KEY=your-secret-key-here
-DEBUG=True
-ALLOWED_HOSTS=127.0.0.1,localhost
-DATABASE_URL=postgresql://user:password@host:5432/dbname
-```
-
-*(If `DATABASE_URL` is omitted locally, Django falls back to `db.sqlite3`.)*
-
-3. Apply migrations and run the development server:
+Copy `.env.example` to `.env`, put the generated key in SECRET_KEY, then:
 
 ```bash
 python manage.py migrate
 python manage.py runserver
-```
-
-## Running Automated Tests
-
-Run the full Django test suite (standard account features + core laundry order & service hardening tests):
-
-```bash
 python manage.py test
 ```
 
-Run tests with verbose output:
+Local SQLite is for development/test only. Production rejects SQLite and missing
+DATABASE_URL. Tests must run outside production; optional TEST_DATABASE_URL must point
+to a disposable PostgreSQL test database, never the hosted demo.
 
-```bash
-python manage.py test -v 2
-```
+## Deployment instructions (Render + Supabase)
 
-### Local PD3 demonstration accounts
+1. Create a dedicated Supabase project, choose a region, and securely save its database
+   password. In Connect, copy the **Session pooler** PostgreSQL URI (port 5432).
+   Replace the password placeholder with your URL-encoded database password.
+   Disable the Supabase Data API for this Django-only project (or ensure its tables are
+   not exposed to anonymous/authenticated API roles). Django connects directly to PostgreSQL.
+2. Merge deployment branch into develop via PR, then develop into main via PR. See
+   [PD4 walkthrough](docs/PD4-DEPLOYMENT.md). Make sure the existing GitHub repository is public.
+3. Render Dashboard > New > Web Service > connect the existing repository.
+   Runtime Python, branch main, root directory blank, instance Free.
+4. Set the build command to `bash build.sh` and start command to
+   `gunicorn core.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`.
+5. Add environment variables below before the first deploy. Render provides
+   RENDER_EXTERNAL_HOSTNAME automatically; settings use it for ALLOWED_HOSTS and
+   CSRF_TRUSTED_ORIGINS. If using a custom domain, enter it explicitly.
+6. Deploy. Build installs requirements, collects static assets, applies migrations,
+   and optionally seeds sample data. Profile photos are stored in PostgreSQL, not
+   Render's temporary filesystem.
+7. Verify the real HTTPS URL and login as all four accounts, create and advance a
+   sample order, check service/account management, upload a profile photo, and open
+   a nonexistent URL. When seed succeeds, change SEED_DEMO to false and remove
+   DEMO_PASSWORD from Render; passwords remain hashed in PostgreSQL.
+8. Update this README with the real HTTPS URL and the actual demo passwords and commands
+   followed. Final SRS/SDD must be updated, exported to PDF and committed under docs/.
 
-Use a fresh, empty SQLite database with no DATABASE_URL configured, never the
-production database. Set a unique SECRET_KEY in .env, DEBUG=False and
-ALLOWED_HOSTS=127.0.0.1,localhost. After migrating, run:
+| Render variable | Value |
+|---|---|
+| DJANGO_ENV | production |
+| DEBUG | False |
+| SECRET_KEY | unique random key generated locally (not committed) |
+| DATABASE_URL | actual Supabase Session pooler URI with SSL |
+| SEED_DEMO | true for first deploy, then false |
+| DEMO_PASSWORD | chosen test-only password, first deploy only |
+| ALLOWED_HOSTS | optional actual custom hostname, no scheme |
+| CSRF_TRUSTED_ORIGINS | optional actual custom HTTPS origin |
 
-```bash
-python manage.py shell < scripts/seed_pd3_demo.py
-python manage.py runserver
-```
+Production enables HTTPS redirect, secure cookies, HSTS, WhiteNoise compressed static
+files, PostgreSQL SSL, and durable database-backed profile images. The sample data seed
+refuses a nonempty non-demo database, does not reset existing data or passwords, and
+creates four roles, three services and three orders in a dedicated empty database.
+Free hosts may sleep; allow time for a cold start, keep project active until grades
+are released and check Supabase project availability.
 
-Demo-only usernames: pd3_admin, pd3_owner, pd3_staff, pd3_customer, and
-pd3_other_customer. Password for each: Demo-PD3-Only!927. Never deploy these
-accounts publicly. The script refuses to run if users already exist.
+**Status:** Code prepared locally; deployment, GitHub PRs, and the final link must be
+verified using the student's own accounts.
 
-Tests use isolated SQLite by default; set TEST_DATABASE_URL to a disposable
-PostgreSQL test database configuration to check PostgreSQL compatibility.
-Do not point it at production. Before applying the new constraints to an
-existing database, audit historical orders for invalid prices, quantities,
-status and payments; correct discrepancies with authorized data review.
-Production media must be served by the deployment's configured media storage,
-not Django's DEBUG-only file server.
+## Legacy PD3 local demonstration
+
+The earlier local-only demo script remains at `scripts/seed_pd3_demo.py`. Use only with a fresh local SQLite database; do not run on the hosted database.

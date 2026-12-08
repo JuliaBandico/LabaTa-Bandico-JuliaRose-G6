@@ -16,3 +16,9 @@ media/
 
 # IDE
 .vscode/
+staticfiles/
+.venv/
+venv/
+.env.*
+!.env.example
+*.sqlite3

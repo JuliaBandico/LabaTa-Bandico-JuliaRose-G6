@@ -19,4 +19,5 @@ urlpatterns = [
     path('dashboard/admin/', views.admin_dashboard, name='admin_dashboard'),
     path('dashboard/customer/', views.customer_dashboard, name='customer_dashboard'),
     path('profile/', views.profile_view, name='profile'),
+    path('profile-media/<path:name>/', views.profile_media, name='profile_media'),
 ]
